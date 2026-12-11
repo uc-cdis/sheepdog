@@ -565,9 +565,9 @@ class ExportFile(object):
 
     def _get_sha(self):
         """Return a unique hash for this export."""
-        sha = hashlib.sha512(str(time.time()))  # TODO: Address B303
+        sha = hashlib.sha512(str(time.time()).encode("utf-8"))  # TODO: Address B303
         for node in self.nodes:
-            sha.update(node.node_id)
+            sha.update(node.node_id.encode("utf-8"))
         return sha.hexdigest()
 
     def get_tabular(self):

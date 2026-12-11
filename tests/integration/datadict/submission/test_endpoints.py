@@ -8,6 +8,7 @@ import contextlib
 import csv
 import json
 import os
+import re
 import uuid
 from io import StringIO
 
@@ -834,6 +835,26 @@ def test_export_entity_by_id_json(
     data = r.json
     assert data and len(data) == 1
     assert data[0]["id"] == case_id
+
+
+def test_export_entities_of_multiple_node_types_json(
+    client, pg_driver, cgci_blgsp, submitter, require_index_exists_off
+):
+    """Exporting ids that span several node types names the file after a hash."""
+    post_example_entities_together(client, submitter, extended_data_fnames)
+    with pg_driver.session_scope():
+        case_id = pg_driver.nodes(md.Case).first().node_id
+        experiment_id = pg_driver.nodes(md.Experiment).first().node_id
+    path = "/v0/submission/CGCI/BLGSP/export/?ids={},{}&format=json".format(
+        case_id, experiment_id
+    )
+    r = client.get(path, headers=submitter)
+    assert r.status_code == 200, r.data
+    content_disposition = r.headers["Content-Disposition"]
+    assert re.fullmatch(
+        r"attachment; filename=gdc_export_[0-9a-f]{128}\.json", content_disposition
+    ), content_disposition
+    assert {entity["id"] for entity in r.json} == {case_id, experiment_id}
 
 
 def do_test_export(
