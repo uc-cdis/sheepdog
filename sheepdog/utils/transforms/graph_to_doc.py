@@ -460,7 +460,7 @@ class ExportFile(object):
         self.templates = dict()
         self.category = category
         self.get_nodes(ids, with_children, without_id)
-        self._buffer = io.StringIO()
+        self._buffer = io.BytesIO()
 
     def write(self, data):
         """Write data do internal buffer."""
@@ -481,7 +481,7 @@ class ExportFile(object):
     def reset(self):
         """Clear buffer."""
         self._buffer.close()
-        self._buffer = io.StringIO()
+        self._buffer = io.BytesIO()
 
     def get_nodes(self, ids, with_children, without_id):
         """Look up nodes and set self.result"""
@@ -565,9 +565,9 @@ class ExportFile(object):
 
     def _get_sha(self):
         """Return a unique hash for this export."""
-        sha = hashlib.sha512(str(time.time()))  # TODO: Address B303
+        sha = hashlib.sha512(str(time.time()).encode("utf-8"))  # TODO: Address B303
         for node in self.nodes:
-            sha.update(node.node_id)
+            sha.update(node.node_id.encode("utf-8"))
         return sha.hexdigest()
 
     def get_tabular(self):
@@ -601,9 +601,9 @@ class ExportFile(object):
             for label, entities in self.result.items():
                 partname = "{}.{}".format(label, self.file_format)
                 info = tarfile.TarInfo(name=partname)
-                content = entities.getvalue()
+                content = entities.getvalue().encode("utf-8")
                 info.size = len(content)
-                tar.addfile(info, io.StringIO(content))
+                tar.addfile(info, io.BytesIO(content))
                 yield self.getvalue()
                 self.reset()
             tar.close()
