@@ -75,7 +75,9 @@ def authorize_for_project(*required_roles):
                 resources=[resource],
             )
             if not authz:
-                raise AuthZError("user is unauthorized")
+                raise AuthZError(
+                    f"user is unauthorized (need {required_roles} access to '{resource}' on service 'sheepdog')"
+                )
             return func(program, project, *args, **kwargs)
 
         return authorize_and_call
@@ -143,7 +145,9 @@ def authorize(program, project, roles):
         AUTHZ_CACHE.set(cache_key, authz)
 
     if not authz:
-        raise AuthZError("user is unauthorized")
+        raise AuthZError(
+            f"user is unauthorized (need {roles} access to '{resource}' on service 'sheepdog')"
+        )
 
 
 def create_resource(program, project=None):
